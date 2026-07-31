@@ -36,6 +36,14 @@ The verdict line is a two-sided binomial test against a fair coin, shown as
 "odds this is luck: 1 in N" rather than a p-value, because that's the version
 people actually feel.
 
+Since v0.2 the instrument is transparent: a panel shows all seven experts
+live — their current share of the vote and their personal hit rates — with the
+dominant one highlighted. You can watch which memory depth has locked onto
+you, shake it off by changing strategy, and watch another take over. Driving
+it with the test suite's simulated human (whose main quirk is breaking streaks
+of three), the panel correctly hands the lead to depth 3. Out-modeling a fully
+transparent opponent is a fair win, and harder than it sounds.
+
 ## The falsification test
 
 A mind reader that beats everything is broken, not spooky. The "let a real

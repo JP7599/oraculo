@@ -3,79 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>oraculo — press keys randomly, I dare you</title>
+<title>oráculo — press keys randomly, I dare you</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root { color-scheme: dark light; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--page); color: var(--ink);
-    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e;
-    --muted: #898781; --grid: #e1e0d9; --border: rgba(11,11,11,0.10);
-    --wash: rgba(11,11,11,0.045); --accent: #2a78d6;
-    --good: #006300; --bad: #b3261e;
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse 720px 420px at 50% -80px, var(--glow), transparent 70%),
+      var(--page);
+    color: var(--ink);
+    min-height: 100vh;
+    /* oráculo brand — deep-indigo instrument, violet accent,
+       amber = it saw you, teal = you escaped */
+    --page: #100e1a; --surface: #191527; --surface-2: #221c33;
+    --ink: #f2eefb; --ink-2: #b6aed6; --muted: #7d76a0;
+    --hairline: rgba(214, 200, 255, 0.10); --glow: rgba(122, 100, 230, 0.14);
+    --accent: #9085e9; --seen: #e8b14e; --escaped: #4ecfa6;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) body {
-      --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7;
-      --muted: #898781; --grid: #2c2c2a; --border: rgba(255,255,255,0.10);
-      --wash: rgba(255,255,255,0.06); --accent: #3987e5;
-      --good: #0ca30c; --bad: #e66767;
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) body {
+      --page: #f6f4fb; --surface: #fdfcff; --surface-2: #f0ecfa;
+      --ink: #17122b; --ink-2: #4c4370; --muted: #837daa;
+      --hairline: rgba(41, 25, 105, 0.12); --glow: rgba(122, 100, 230, 0.10);
+      --accent: #5b4bd6; --seen: #a86c00; --escaped: #0e7d5f;
     }
   }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 40px 20px 60px; text-align: center; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
-  .tag { color: var(--muted); font-size: 13.5px; margin: 4px 0 26px; }
-  .meter { background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-    padding: 22px 18px 18px; }
-  .acc { font-size: 64px; font-weight: 700; letter-spacing: -0.02em; line-height: 1;
+  .wrap { max-width: 880px; margin: 0 auto; padding: 44px 20px 60px; }
+  header { text-align: center; margin-bottom: 30px; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-weight: 500;
+    font-size: 34px; margin: 0; letter-spacing: 0.06em;
+  }
+  h1 .flourish { color: var(--accent); }
+  .tag { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+
+  .stage { display: grid; grid-template-columns: 1fr 260px; gap: 14px; }
+  @media (max-width: 720px) { .stage { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 18px; padding: 20px; }
+  .card h2 {
+    font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted); margin: 0 0 14px; text-align: left;
+  }
+
+  .gaugebox { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; }
+  .gauge { position: relative; width: 172px; height: 172px; flex: none; }
+  .gauge svg { transform: rotate(-90deg); }
+  .gauge .track { stroke: var(--hairline); }
+  .gauge .arc { stroke: var(--accent); transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease; }
+  .gauge .arc.hot { stroke: var(--seen); }
+  .gauge .center { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  .gauge .pct { font-size: 34px; font-weight: 700; letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums; }
-  .acc .sub { font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
-  .verdict { margin-top: 8px; font-size: 14px; color: var(--ink-2); min-height: 20px; }
+  .gauge .n { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .readout { flex: 1; min-width: 220px; text-align: left; }
+  .verdict { font-size: 14.5px; color: var(--ink-2); line-height: 1.5; min-height: 44px; }
   .verdict b { color: var(--ink); }
-  canvas { display: block; width: 100%; height: 64px; margin-top: 14px; }
-  .dots { margin-top: 10px; min-height: 14px; font-size: 11px; letter-spacing: 2px;
-    color: var(--muted); word-break: break-all; }
-  .dots .h { color: var(--bad); }
-  .dots .m { color: var(--good); }
-  .keys { display: flex; gap: 16px; justify-content: center; margin: 26px 0 8px; }
-  .key { width: 130px; height: 110px; font-size: 42px; font-weight: 650;
-    background: var(--surface); color: var(--ink); border: 1.5px solid var(--border);
-    border-radius: 16px; cursor: pointer; position: relative;
-    transition: transform 0.05s ease; }
-  .key:active { transform: scale(0.96); background: var(--wash); }
-  .key .flag { position: absolute; top: 8px; right: 10px; font-size: 15px; font-weight: 600; }
-  .key .flag.hit { color: var(--bad); }
-  .key .flag.miss { color: var(--good); }
-  .hint { color: var(--muted); font-size: 13px; margin-bottom: 26px; }
-  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  button.small { font: inherit; font-size: 13px; color: var(--ink-2); background: var(--surface);
-    border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-  button.small:hover { background: var(--wash); }
-  .callout { min-height: 22px; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
-  footer { margin-top: 34px; font-size: 12.5px; color: var(--muted); text-align: left; line-height: 1.65; }
+  canvas#chart { display: block; width: 100%; height: 58px; margin-top: 12px; }
+  .dots { margin-top: 8px; min-height: 14px; font-size: 11px; letter-spacing: 2px;
+    color: var(--muted); word-break: break-all; text-align: left; }
+  .dots .h { color: var(--seen); }
+  .dots .m { color: var(--escaped); }
+
+  .experts .row { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: 12px; }
+  .experts .lbl { width: 62px; color: var(--ink-2); text-align: left; flex: none; }
+  .experts .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .experts .fill { display: block; height: 100%; background: var(--accent); border-radius: 4px;
+    transition: width 0.2s ease, background 0.2s ease; }
+  .experts .row.lead .fill { background: var(--seen); }
+  .experts .hr { width: 40px; text-align: right; color: var(--muted);
+    font-variant-numeric: tabular-nums; flex: none; }
+  .experts .row.lead .lbl { color: var(--ink); }
+  .experts .note { font-size: 11.5px; color: var(--muted); margin-top: 12px; line-height: 1.5; text-align: left; }
+  .experts .note b { color: var(--seen); font-weight: 600; }
+
+  .keys { display: flex; gap: 18px; justify-content: center; margin: 28px 0 10px; }
+  .key {
+    width: 138px; height: 116px; font-size: 44px; font-weight: 650;
+    font-family: Georgia, serif;
+    background: var(--surface); color: var(--ink);
+    border: 1.5px solid var(--hairline); border-radius: 20px; cursor: pointer;
+    position: relative; transition: transform 0.05s ease, box-shadow 0.15s ease;
+  }
+  .key:hover { border-color: var(--accent); }
+  .key:active, .key.pressed { transform: scale(0.96); box-shadow: 0 0 26px var(--glow); }
+  .key .flag { position: absolute; top: 9px; right: 12px; font-size: 13.5px; font-weight: 600;
+    font-family: system-ui, sans-serif; }
+  .key .flag.hit { color: var(--seen); }
+  .key .flag.miss { color: var(--escaped); }
+  .hint { color: var(--muted); font-size: 13px; margin-bottom: 24px; text-align: center; }
+
+  .row2 { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  button.small {
+    font: inherit; font-size: 13px; color: var(--ink-2); background: var(--surface);
+    border: 1px solid var(--hairline); border-radius: 999px; padding: 7px 16px; cursor: pointer;
+  }
+  button.small:hover { border-color: var(--accent); color: var(--ink); }
+  .callout { min-height: 22px; margin-top: 14px; font-size: 14px; color: var(--ink-2); text-align: center; }
+  .callout b { color: var(--seen); }
+
+  footer { margin-top: 36px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
   footer b { color: var(--ink-2); }
+  footer code { font-size: 11.5px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>oraculo</h1>
-  <div class="tag">press F and J "randomly" — it predicts each press before you make it</div>
+  <header>
+    <h1>or<span class="flourish">á</span>culo</h1>
+    <div class="tag">press F and J "randomly" — it predicts each press before you make it</div>
+  </header>
 
-  <div class="meter">
-    <div class="acc"><span id="acc">50.0%</span> <span class="sub">of your presses predicted</span></div>
-    <div class="verdict" id="verdict">it commits to a silent guess before every press · chance would score 50%</div>
-    <canvas id="chart"></canvas>
-    <div class="dots" id="dots"></div>
+  <div class="stage">
+    <div class="card">
+      <h2>The score</h2>
+      <div class="gaugebox">
+        <div class="gauge">
+          <svg width="172" height="172" viewBox="0 0 172 172">
+            <circle class="track" cx="86" cy="86" r="74" fill="none" stroke-width="10"/>
+            <circle id="arc" class="arc" cx="86" cy="86" r="74" fill="none" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="232.5"/>
+            <line x1="4" y1="86" x2="16" y2="86" stroke="var(--muted)" stroke-width="2"/>
+          </svg>
+          <div class="center">
+            <div class="pct" id="acc">50.0%</div>
+            <div class="n" id="npress">0 presses</div>
+          </div>
+        </div>
+        <div class="readout">
+          <div class="verdict" id="verdict">it commits to a silent guess before every press · the tick marks coin-flip territory</div>
+          <canvas id="chart"></canvas>
+          <div class="dots" id="dots"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card experts">
+      <h2>Which depth is reading you</h2>
+      <div id="experts"></div>
+      <div class="note">Seven readers, one per memory depth: how many of your recent presses each
+        one conditions on. Bars are their current say in the vote; the <b>amber</b> one has locked
+        onto you. Shake it off and another takes over.</div>
+    </div>
   </div>
 
   <div class="keys">
     <button class="key" id="k0">F<span class="flag" id="f0"></span></button>
     <button class="key" id="k1">J<span class="flag" id="f1"></span></button>
   </div>
-  <div class="hint">keyboard F / J or ← / → work too · a red mark means it saw you coming</div>
+  <div class="hint">keyboard F / J or ← / → work too · amber mark = it saw you coming</div>
 
-  <div class="row">
+  <div class="row2">
     <button class="small" id="rng">let a real RNG play 1,000 rounds</button>
     <button class="small" id="reset">reset</button>
   </div>
@@ -86,17 +167,19 @@
     combined with multiplicative weights — a next-token predictor with an alphabet of two. It never
     sees the future: each round it commits to a guess, then you press, then it scores itself and
     learns. Humans leak structure (we alternate too much, we break streaks on purpose, we favor a
-    hand), and that leak is usually worth 10-20 points over chance once it has warmed up for
-    30-50 presses. The RNG button is the falsification test: against genuine randomness the score
-    must collapse to 50%, and it does — the same assertion runs in <code>tests.mjs</code>.
+    hand), and that leak is usually worth 10-20 points over chance after 30-50 presses. The RNG
+    button is the falsification test: against genuine randomness the score must collapse to 50%,
+    and it does — the same assertion runs in <code>tests.mjs</code>. The panel on the right is
+    fully transparent about which depth currently owns you; out-modeling it is a fair win.
   </footer>
 </div>
 
-<script src="predictor.js"></script>
+<script src="predictor.js?v=2"></script>
 <script>
 (function () {
   const { Oracle, oddsAgainstChance } = window.Oraculo;
   const $ = (id) => document.getElementById(id);
+  const CIRC = 2 * Math.PI * 74;
   let oracle, pending, results, rolling;
 
   function reset() {
@@ -122,8 +205,7 @@
       const flag = $(bit === 0 ? "f0" : "f1");
       flag.textContent = correct ? "saw it" : "missed";
       flag.className = "flag " + (correct ? "hit" : "miss");
-      const other = $(bit === 0 ? "f1" : "f0");
-      other.textContent = "";
+      $(bit === 0 ? "f1" : "f0").textContent = "";
       streaks(correct);
       render();
     }
@@ -133,15 +215,21 @@
   function streaks(correct) {
     hitStreak = correct ? hitStreak + 1 : 0;
     const c = $("callout");
-    if (hitStreak >= 5) c.textContent = `it has read you ${hitStreak} presses in a row`;
+    if (hitStreak >= 5) c.innerHTML = `it has read you <b>${hitStreak} presses in a row</b>`;
     else if (oracle.rounds > 60 && oracle.accuracy() < 0.52) c.textContent = "you are holding the line — rare";
     else c.textContent = "";
   }
 
   function render() {
-    $("acc").textContent = (oracle.accuracy() * 100).toFixed(1) + "%";
-    const n = oracle.rounds;
+    const acc = oracle.accuracy();
+    $("acc").textContent = (acc * 100).toFixed(1) + "%";
+    $("npress").textContent = `${oracle.rounds} press${oracle.rounds === 1 ? "" : "es"}`;
+    const arc = $("arc");
+    arc.style.strokeDashoffset = String(CIRC * (1 - acc));
+    arc.classList.toggle("hot", oracle.rounds >= 20 && oracle.zScore() > 3);
+
     const v = $("verdict");
+    const n = oracle.rounds;
     if (n < 20) {
       v.innerHTML = `warming up — <b>${n}</b>/20 presses before a verdict`;
     } else {
@@ -152,9 +240,25 @@
         ? `after <b>${n}</b> presses: odds this is luck — <b>1 in ${oddsTxt}</b>. You are not random.`
         : `after <b>${n}</b> presses: still within chance (z=${z.toFixed(1)}). Keep going.`;
     }
-    $("dots").innerHTML = results.slice(-60).map((r) =>
+    $("dots").innerHTML = results.slice(-52).map((r) =>
       `<span class="${r ? "h" : "m"}">${r ? "×" : "·"}</span>`).join("");
+    experts();
     chart();
+  }
+
+  function experts() {
+    const stats = oracle.stats();
+    const lead = stats.reduce((b, s) => (s.active && s.share > (b ? b.share : -1) ? s : b), null);
+    $("experts").innerHTML = stats.map((s) => {
+      const isLead = lead && s.order === lead.order && oracle.rounds >= 10;
+      const hr = s.hitRate === null ? "–" : Math.round(s.hitRate * 100) + "%";
+      const label = s.order === 0 ? "bias" : `depth ${s.order}`;
+      return `<div class="row${isLead ? " lead" : ""}">
+        <span class="lbl">${label}</span>
+        <span class="bar"><span class="fill" style="width:${(s.share * 100).toFixed(1)}%"></span></span>
+        <span class="hr">${hr}</span>
+      </div>`;
+    }).join("");
   }
 
   function chart() {
@@ -168,7 +272,7 @@
     const w = rect.width, h = rect.height;
     ctx.clearRect(0, 0, w, h);
     const y = (v) => h - v * h;
-    ctx.strokeStyle = cs.getPropertyValue("--grid");
+    ctx.strokeStyle = cs.getPropertyValue("--hairline");
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 4]);
     ctx.beginPath(); ctx.moveTo(0, y(0.5)); ctx.lineTo(w, y(0.5)); ctx.stroke();
@@ -185,7 +289,7 @@
     ctx.font = "10px system-ui, sans-serif";
     ctx.fillStyle = cs.getPropertyValue("--muted");
     ctx.textAlign = "left";
-    ctx.fillText("rolling accuracy, last 100 presses · dashed = coin flip", 4, 12);
+    ctx.fillText("rolling accuracy, last 100 · dashed = coin flip", 4, 11);
   }
 
   $("k0").addEventListener("click", () => press(0));
@@ -193,8 +297,9 @@
   document.addEventListener("keydown", (e) => {
     if (e.repeat) return;
     const k = e.key.toLowerCase();
-    if (k === "f" || k === "arrowleft") { e.preventDefault(); press(0); $("k0").animate([{transform:"scale(0.96)"},{transform:"scale(1)"}],{duration:90}); }
-    if (k === "j" || k === "arrowright") { e.preventDefault(); press(1); $("k1").animate([{transform:"scale(0.96)"},{transform:"scale(1)"}],{duration:90}); }
+    const kick = (id) => { const el = $(id); el.classList.add("pressed"); setTimeout(() => el.classList.remove("pressed"), 90); };
+    if (k === "f" || k === "arrowleft") { e.preventDefault(); press(0); kick("k0"); }
+    if (k === "j" || k === "arrowright") { e.preventDefault(); press(1); kick("k1"); }
   });
   $("reset").addEventListener("click", reset);
   $("rng").addEventListener("click", () => {
@@ -214,8 +319,35 @@
 
   window.addEventListener("resize", chart);
   reset();
-  // ?rng=1 auto-runs the falsification demo (handy for sharing/screenshots).
-  if (new URLSearchParams(location.search).has("rng")) $("rng").click();
+
+  // Share/demo affordances: ?theme=dark|light pins the theme, ?rng=1 runs the
+  // falsification demo, ?demo=human replays the test suite's simulated human
+  // (clearly labeled — it is a bot, not a person).
+  const params = new URLSearchParams(location.search);
+  if (params.get("theme")) document.documentElement.dataset.theme = params.get("theme");
+  if (params.has("rng")) $("rng").click();
+  if (params.get("demo") === "human") {
+    const h = [];
+    const humanBit = () => {
+      if (!h.length) return 1;
+      const last = h[h.length - 1];
+      let streak = 1;
+      for (let i = h.length - 2; i >= 0 && h[i] === last; i--) streak++;
+      const r = Math.random();
+      if (streak >= 3) return r < 0.8 ? 1 - last : last;
+      if (r < 0.42) return last;
+      if (r < 0.94) return 1 - last;
+      return r < 0.97 ? 1 : 0;
+    };
+    let i = 0;
+    (function tick() {
+      const stop = Math.min(i + 10, 320);
+      for (; i < stop; i++) { const b = humanBit(); h.push(b); press(b, true); }
+      render();
+      if (i < 320) requestAnimationFrame(tick);
+      else $("callout").textContent = "this session was played by the simulated human from tests.mjs — reset and try yourself";
+    })();
+  }
 })();
 </script>
 </body>

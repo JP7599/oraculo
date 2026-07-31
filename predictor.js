@@ -18,6 +18,7 @@
       this.hist = [];
       this.tables = Array.from({ length: maxOrder + 1 }, () => new Map());
       this.weights = new Array(maxOrder + 1).fill(1);
+      this.expertStats = Array.from({ length: maxOrder + 1 }, () => ({ hits: 0, n: 0 }));
       this.rounds = 0;
       this.hits = 0;
       this._lastExpertGuesses = null;
@@ -64,6 +65,10 @@
       if (this._lastExpertGuesses) {
         for (let k = 0; k <= this.maxOrder; k++) {
           const g = this._lastExpertGuesses[k];
+          if (g !== null) {
+            this.expertStats[k].n += 1;
+            if (g === bit) this.expertStats[k].hits += 1;
+          }
           if (g !== null && g !== bit) this.weights[k] *= this.beta;
           if (this.weights[k] < 1e-4) this.weights[k] = 1e-4;
         }
@@ -86,6 +91,21 @@
     }
 
     accuracy() { return this.rounds ? this.hits / this.rounds : 0.5; }
+
+    /* Per-expert view for the UI: normalized weight share, session hit rate,
+     * and whether the expert has enough history to vote at all. */
+    stats() {
+      const active = [];
+      for (let k = 0; k <= this.maxOrder; k++) active.push(this.hist.length >= k);
+      const total = this.weights.reduce((s, w, k) => s + (active[k] ? w : 0), 0) || 1;
+      return this.weights.map((w, k) => ({
+        order: k,
+        active: active[k],
+        share: active[k] ? w / total : 0,
+        hitRate: this.expertStats[k].n ? this.expertStats[k].hits / this.expertStats[k].n : null,
+        n: this.expertStats[k].n,
+      }));
+    }
 
     /* Two-sided z-score of the hit count against fair-coin chance. */
     zScore() {

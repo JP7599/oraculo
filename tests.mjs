@@ -74,5 +74,17 @@ console.log("\nbookkeeping");
   ok(oddsAgainstChance(0) >= 1 && oddsAgainstChance(4) > 1000, "odds formatting is sane");
 }
 
+console.log("\nexpert stats for the transparency panel");
+{
+  const o = play((h) => (h.length % 2 === 0 ? 0 : 1), 400);
+  const stats = o.stats();
+  const shares = stats.filter((s) => s.active).reduce((sum, s) => sum + s.share, 0);
+  ok(Math.abs(shares - 1) < 1e-9, "active expert shares sum to 1");
+  const best = stats.reduce((b, s) => (s.share > b.share ? s : b));
+  ok(best.order >= 1, `a context expert leads on alternation (depth ${best.order})`);
+  ok(best.hitRate > 0.9, `the leading expert's own hit rate is high (${(best.hitRate * 100).toFixed(0)}%)`);
+  ok(stats.every((s) => s.n <= o.rounds), "expert exposure never exceeds rounds");
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
